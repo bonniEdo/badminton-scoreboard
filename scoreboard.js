@@ -194,12 +194,10 @@ function render() {
   const a = scores.A[1] ?? 0;
   const b = scores.B[1] ?? 0;
   let result = "";
-  if (winner) {
-    result = winner === "A" ? "藍隊勝" : "黑隊勝";
-  } else if (a === SCORE_CAP - 1 && b === SCORE_CAP - 1) {
-    result = "29 平・下一分決勝";
-  } else if (Math.min(a, b) >= TARGET_SCORE - 1) {
-    result = "Deuce・領先 2 分勝";
+  if (!winner && Math.min(a, b) >= TARGET_SCORE - 1) {
+    result = a === SCORE_CAP - 1 && b === SCORE_CAP - 1
+      ? "29 平・下一分決勝"
+      : "Deuce・領先 2 分勝";
   }
   $("matchResult").textContent = result;
   const teamA = displayName(roster.teamA);
@@ -219,8 +217,11 @@ function render() {
     const value = scores[team][1] ?? 0;
     const element = $(`${team}1`);
     element.textContent = value;
-    element.classList.toggle("winner", winner === team);
-    $(`current${team}`).textContent = value;
+    const won = winner === team;
+    element.classList.toggle("winner", won);
+    const controlScore = $(`current${team}`);
+    controlScore.textContent = value;
+    controlScore.classList.toggle("winner", won);
     $(`plus${team}`).disabled = Boolean(winner);
     $(`minus${team}`).disabled = value === 0;
   }

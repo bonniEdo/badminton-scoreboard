@@ -17,11 +17,9 @@
       --muted: #6f7b8c;
       --blue: #c8eafa;
       --blue-soft: #eef9ff;
-      --blue-deep: #4f9fcf;
       --team-text: #101827;
       --black: #253044;
       --black-soft: #3d485b;
-      --black-deep: #a8b3c5;
       --lime: #f0cd62;
       --danger: #ff7381;
       --radius: 22px;
@@ -101,7 +99,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
-      justify-content: flex-end;
+      justify-content: center;
       min-width: 0;
       font-size: clamp(18px, 3vw, 27px);
       font-weight: 950;
@@ -136,8 +134,9 @@
     .gridHead:first-child { background: rgba(248, 249, 250, .92); }
 
     .team {
-      display: flex;
-      align-items: center;
+      display: grid;
+      place-items: center;
+      text-align: center;
       min-width: 0;
       min-height: 104px;
       padding: 12px 20px;
@@ -154,16 +153,6 @@
       color: #fff;
       background: linear-gradient(90deg, var(--black-soft), var(--black));
     }
-
-    .teamMark {
-      width: 6px;
-      height: 44px;
-      margin-right: 14px;
-      border-radius: 99px;
-    }
-
-    .blue .teamMark { background: var(--blue-deep); }
-    .black .teamMark { background: var(--black-deep); }
 
     .teamName {
       overflow: hidden;
@@ -187,6 +176,8 @@
 
     .score.winner { color: #805c03; background: #fff0bd; }
     .matchResult:not(:empty) {
+      margin-bottom: 12px;
+      border-radius: 10px;
       padding: 8px 16px;
       background: #fff0bd;
       color: #664900;
@@ -270,7 +261,8 @@
     .controlTitle {
       display: grid;
       align-content: space-between;
-      justify-items: start;
+      justify-items: center;
+      text-align: center;
       gap: 6px;
       padding: clamp(9px, 2.5vw, 22px);
       font-size: clamp(13px, 2.6vw, 21px);
@@ -285,6 +277,13 @@
       font-weight: 950;
       line-height: 1;
       font-variant-numeric: tabular-nums;
+    }
+
+    .currentValue.winner {
+      padding: 2px 10px;
+      border-radius: 10px;
+      color: #805c03;
+      background: #fff0bd;
     }
 
     .buttonRow {
@@ -333,13 +332,16 @@
       min-width: 0;
       min-height: 64px;
       padding: 5px 2px;
+      border: 1px solid #b78620;
       border-radius: 15px;
+      background: var(--lime);
+      color: #493700;
       font-size: clamp(12px, 2vw, 16px);
     }
 
     #swapEnds span { font-size: 24px; line-height: 1; }
-    #swapEnds[aria-pressed="true"] { background: var(--blue); }
-    #swapEnds.swapDue { background: #ffe5a2; border-color: #ad7920; }
+    #swapEnds[aria-pressed="true"] { background: #e7b746; }
+    #swapEnds.swapDue { background: #ffd45e; box-shadow: 0 0 0 3px #ffedb5; }
     .changeEndsStatus { color: var(--team-text); font-size: 12px; font-weight: 750; }
 
     .clearButton {
@@ -391,10 +393,27 @@
     }
 
     body.displayOnly .app {
-      width: min(900px, calc(100vw - 36px));
+      width: min(440px, 100%);
     }
 
-    body.displayOnly .controls { display: none; }
+    body.displayOnly .controls,
+    body.displayOnly .matchup { display: none; }
+
+    body.displayOnly .matchHeader {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      min-height: 0;
+      padding: 8px 12px;
+    }
+
+    body.displayOnly .scoreGrid { grid-template-columns: minmax(0, 1fr) 80px; }
+    body.displayOnly .gridHead { min-height: 24px; }
+    body.displayOnly .team,
+    body.displayOnly .score { min-height: 56px; }
+    body.displayOnly .team { padding: 8px 10px; }
+    body.displayOnly .teamName { font-size: clamp(16px, 5vw, 24px); }
+    body.displayOnly .score { font-size: 36px; }
+
     body.displayOnly .scoreboard {
       opacity: .92;
       box-shadow: 0 14px 38px rgba(48, 61, 77, .18);
@@ -404,9 +423,8 @@
       body { padding: 12px; }
       .team, .score { min-height: 74px; }
       .matchHeader { grid-template-columns: 1fr; gap: 8px; padding: 12px; }
-      .matchup { justify-content: flex-start; }
+      .matchMeta { justify-content: center; }
       .team { padding: 8px 11px; }
-      .teamMark { width: 4px; height: 34px; margin-right: 8px; }
       .teamName { font-size: clamp(20px, 6vw, 30px); }
       .score { font-size: clamp(29px, 8vw, 46px); }
       .matchNavButton { min-width: 54px; padding: 0 8px; font-size: 13px; }
@@ -440,18 +458,15 @@
         <div class="gridHead">比分</div>
 
         <div class="team blue">
-          <span class="teamMark"></span>
           <span id="teamNameA" class="teamName">彭博、楊桃</span>
         </div>
         <div id="A1" class="score" aria-label="藍隊比分">0</div>
 
         <div class="team black">
-          <span class="teamMark"></span>
           <span id="teamNameB" class="teamName">政翰、正宇</span>
         </div>
         <div id="B1" class="score" aria-label="黑隊比分">0</div>
       </div>
-      <div id="matchResult" class="matchResult" role="status"></div>
     </section>
 
     <section class="controls" aria-label="平板計分控制">
@@ -464,6 +479,7 @@
         <button id="nextMatch" class="matchNavButton" type="button">下一場</button>
       </div>
 
+      <div id="matchResult" class="matchResult" role="status"></div>
       <div id="teamControls" class="teamControls">
         <article id="blueControl" class="teamControl blueControl">
           <div class="controlTitle">
@@ -503,6 +519,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="./scoreboard-env.js?v=06b2e72"></script>
-  <script type="module" src="./scoreboard.js?v=single-match-controls"></script>
+  <script type="module" src="./scoreboard.js?v=compact-live"></script>
 </body>
 </html>
