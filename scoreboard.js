@@ -10,6 +10,7 @@ const firebaseConfig = {
 };
 
 const TARGET_SCORE = 21;
+const SCORE_CAP = 30;
 const CHANGE_ENDS_SCORE = 11;
 const $ = (id) => document.getElementById(id);
 const env = window.SCOREBOARD_ENV || {};
@@ -93,7 +94,7 @@ function scoreValue(value) {
   if (value === null || value === undefined || value === "" || Number.isNaN(Number(value))) {
     return null;
   }
-  return Math.min(TARGET_SCORE, Math.max(0, Math.trunc(Number(value))));
+  return Math.min(SCORE_CAP, Math.max(0, Math.trunc(Number(value))));
 }
 
 function normalizeMatchState(value) {
@@ -105,7 +106,7 @@ function normalizeMatchState(value) {
       B: { 1: scoreValue(scoreSource.B?.[1]), 2: scoreValue(scoreSource.B?.[2]) }
     },
     endsSwapped: { 1: source.endsSwapped?.[1] === true, 2: source.endsSwapped?.[2] === true },
-    currentGame: Math.min(2, Math.max(1, Number(source.currentGame ?? source.currentSet) || 1))
+    currentGame: 1
   };
 }
 
@@ -127,8 +128,7 @@ function normalizeState(value) {
   } else {
     const legacyMatch = source.matches?.[source.currentMatch || 1];
     matches[currentMatchId] = normalizeMatchState({
-      scores: legacyMatch?.scores || source.scores,
-      currentGame: source.currentGame ?? source.currentSet
+      scores: legacyMatch?.scores || source.scores
     });
   }
 
@@ -165,41 +165,43 @@ function displayName(value) {
   return value || "待定";
 }
 
-function gameWinner(gameNumber) {
-  const scores = currentScoreState().scores;
-  const a = Number(scores.A[gameNumber] ?? 0);
-  const b = Number(scores.B[gameNumber] ?? 0);
-  if (Math.max(a, b) < TARGET_SCORE || a === b) return null;
+function matchWinner(scores) {
+  const a = scores.A[1] ?? 0;
+  const b = scores.B[1] ?? 0;
+  const high = Math.max(a, b);
+  if (a === b || (high < SCORE_CAP &&
+    (high < TARGET_SCORE || Math.abs(a - b) < 2))) return null;
   return a > b ? "A" : "B";
-}
-
-function totals() {
-  const scores = currentScoreState().scores;
-  return {
-    A: Number(scores.A[1] ?? 0) + Number(scores.A[2] ?? 0),
-    B: Number(scores.B[1] ?? 0) + Number(scores.B[2] ?? 0)
-  };
-}
-
-function formatScore(value) {
-  return value === null ? "–" : String(value);
 }
 
 function render() {
   const roster = currentRoster();
   const matchState = currentScoreState();
-  const game = matchState.currentGame;
-  const endsSwapped = matchState.endsSwapped[game];
-  const needsChangeEnds = !endsSwapped && !gameWinner(game) &&
-    Math.max(matchState.scores.A[game] ?? 0, matchState.scores.B[game] ?? 0) >= CHANGE_ENDS_SCORE;
+  const { scores } = matchState;
+  const winner = matchWinner(scores);
+  const endsSwapped = matchState.endsSwapped[1];
+  const needsChangeEnds = !endsSwapped && !winner &&
+    Math.max(scores.A[1] ?? 0, scores.B[1] ?? 0) >= CHANGE_ENDS_SCORE;
   const teamControls = $("teamControls");
   const firstControl = $(endsSwapped ? "blackControl" : "blueControl");
-  if (teamControls.firstElementChild !== firstControl) teamControls.prepend(firstControl);
+  if (teamControls.firstElementChild !== firstControl) {
+    teamControls.prepend(firstControl);
+    teamControls.append($(endsSwapped ? "blueControl" : "blackControl"));
+  }
   $("swapEnds").setAttribute("aria-pressed", String(endsSwapped));
-  $("changeEndsStatus").textContent = endsSwapped
-    ? `第 ${game} 局已換邊`
-    : needsChangeEnds ? `第 ${game} 局已達 11 分，請換邊` : "";
-  const total = totals();
+  $("swapEnds").classList.toggle("swapDue", needsChangeEnds);
+  $("changeEndsStatus").textContent = endsSwapped ? "已換邊" : needsChangeEnds ? "11 分，請換邊" : "";
+  const a = scores.A[1] ?? 0;
+  const b = scores.B[1] ?? 0;
+  let result = "";
+  if (winner) {
+    result = winner === "A" ? "藍隊勝" : "黑隊勝";
+  } else if (a === SCORE_CAP - 1 && b === SCORE_CAP - 1) {
+    result = "29 平・下一分決勝";
+  } else if (Math.min(a, b) >= TARGET_SCORE - 1) {
+    result = "Deuce・領先 2 分勝";
+  }
+  $("matchResult").textContent = result;
   const teamA = displayName(roster.teamA);
   const teamB = displayName(roster.teamB);
 
@@ -214,36 +216,21 @@ function render() {
   document.title = `第 ${roster.number} 場｜${teamA} vs ${teamB}`;
 
   for (const team of ["A", "B"]) {
-    for (const game of [1, 2]) {
-      const element = $(`${team}${game}`);
-      const value = matchState.scores[team][game];
-      element.textContent = formatScore(value);
-      element.classList.toggle("empty", value === null);
-      element.classList.toggle("current", game === matchState.currentGame);
-      element.classList.toggle("winner", gameWinner(game) === team);
-      element.setAttribute("aria-label", `${team === "A" ? teamA : teamB}第 ${game} 局分數`);
-    }
+    const value = scores[team][1] ?? 0;
+    const element = $(`${team}1`);
+    element.textContent = value;
+    element.classList.toggle("winner", winner === team);
+    $(`current${team}`).textContent = value;
+    $(`plus${team}`).disabled = Boolean(winner);
+    $(`minus${team}`).disabled = value === 0;
   }
 
-  $("totalA").textContent = total.A;
-  $("totalB").textContent = total.B;
-  $("totalA").classList.toggle("leader", total.A > total.B);
-  $("totalB").classList.toggle("leader", total.B > total.A);
-  $("currentA").textContent = matchState.scores.A[matchState.currentGame] ?? 0;
-  $("currentB").textContent = matchState.scores.B[matchState.currentGame] ?? 0;
   $("matchSelect").value = roster.id;
 
   const rosterIndex = schedule.findIndex((match) => match.id === roster.id);
   $("previousMatch").disabled = rosterIndex <= 0;
   $("nextMatch").disabled = rosterIndex >= schedule.length - 1;
 
-  document.querySelectorAll(".gameHead").forEach((element) => {
-    element.classList.toggle("current", Number(element.dataset.game) === matchState.currentGame);
-  });
-
-  document.querySelectorAll(".gameButton").forEach((element) => {
-    element.classList.toggle("active", Number(element.dataset.pickGame) === matchState.currentGame);
-  });
 }
 
 function save() {
@@ -281,35 +268,18 @@ function showToast(message) {
 
 function changeScore(team, delta) {
   const matchState = currentScoreState();
-  const game = matchState.currentGame;
+  const { scores } = matchState;
+  if (delta > 0 && matchWinner(scores)) return;
 
-  if (gameWinner(game) && delta > 0) {
-    showToast("本局已結束，如需修正請按 −1");
-    return;
-  }
-
-  const current = Number(matchState.scores[team][game] ?? 0);
-  matchState.scores[team][game] = Math.min(TARGET_SCORE, Math.max(0, current + delta));
-
-  if (delta > 0 && gameWinner(game) && game === 1) {
-    matchState.currentGame = 2;
-    showToast("第 1 局結束，已切換到第 2 局");
-  }
-
+  const current = scores[team][1] ?? 0;
+  scores[team][1] = Math.min(SCORE_CAP, Math.max(0, current + delta));
   render();
   save();
 }
 
 function swapEnds() {
   const matchState = currentScoreState();
-  const game = matchState.currentGame;
-  matchState.endsSwapped[game] = !matchState.endsSwapped[game];
-  render();
-  save();
-}
-
-function selectGame(game) {
-  currentScoreState().currentGame = game;
+  matchState.endsSwapped[1] = !matchState.endsSwapped[1];
   render();
   save();
 }
@@ -367,16 +337,6 @@ function bindControls() {
   $("matchSelect").addEventListener("change", (event) => selectScheduledMatch(event.target.value));
   $("previousMatch").addEventListener("click", () => moveScheduledMatch(-1));
   $("nextMatch").addEventListener("click", () => moveScheduledMatch(1));
-
-  document.querySelectorAll("[data-pick-game]").forEach((button) => {
-    button.addEventListener("click", () => selectGame(Number(button.dataset.pickGame)));
-  });
-
-  document.querySelectorAll(".score").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (!displayOnly) selectGame(Number(button.dataset.game));
-    });
-  });
 }
 
 async function connectFirebase() {
