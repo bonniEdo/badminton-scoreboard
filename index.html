@@ -115,7 +115,7 @@
 
     .scoreGrid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) clamp(76px, 21vw, 158px);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .gridHead {
@@ -406,7 +406,6 @@
       padding: 8px 12px;
     }
 
-    body.displayOnly .scoreGrid { grid-template-columns: minmax(0, 1fr) 80px; }
     body.displayOnly .gridHead { min-height: 24px; }
     body.displayOnly .team,
     body.displayOnly .score { min-height: 56px; }
