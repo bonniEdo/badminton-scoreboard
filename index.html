@@ -404,17 +404,31 @@
       justify-items: center;
       min-height: 0;
       padding: 8px 12px;
+      background: linear-gradient(105deg, #fff9e9bf, #eef7fbbf);
     }
 
-    body.displayOnly .gridHead { min-height: 24px; }
+    body.displayOnly .gridHead {
+      min-height: 24px;
+      background: #f1f4f7bf;
+      color: #354458;
+    }
     body.displayOnly .team,
     body.displayOnly .score { min-height: 56px; }
     body.displayOnly .team { padding: 8px 10px; }
-    body.displayOnly .teamName { font-size: clamp(16px, 5vw, 24px); }
-    body.displayOnly .score { font-size: 36px; }
+    body.displayOnly .team.blue { background: #d6eaf4bf; }
+    body.displayOnly .team.black { background: #222b3bbf; }
+    body.displayOnly .teamName { font-size: clamp(17px, 6vw, 28px); }
+    body.displayOnly .score {
+      background: #fbfcfdbf;
+      color: #0f1929;
+      font-size: 42px;
+    }
+
+    body.displayOnly .score.winner { background: #fff0bdbf; color: #664900; }
 
     body.displayOnly .scoreboard {
-      opacity: .92;
+      background: transparent;
+      backdrop-filter: none;
       box-shadow: 0 14px 38px rgba(48, 61, 77, .18);
     }
 
