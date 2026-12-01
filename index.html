@@ -404,27 +404,27 @@
       justify-items: center;
       min-height: 0;
       padding: 8px 12px;
-      background: linear-gradient(105deg, rgb(255 249 233 / 70%), rgb(238 247 251 / 70%));
+      background: linear-gradient(105deg, rgb(255 249 233 / 73%), rgb(238 247 251 / 73%));
     }
 
     body.displayOnly .gridHead {
       min-height: 24px;
-      background: rgb(241 244 247 / 70%);
+      background: rgb(241 244 247 / 73%);
       color: #354458;
     }
     body.displayOnly .team,
     body.displayOnly .score { min-height: 56px; }
     body.displayOnly .team { padding: 8px 10px; }
-    body.displayOnly .team.blue { background: rgb(214 234 244 / 70%); }
-    body.displayOnly .team.black { background: rgb(34 43 59 / 70%); }
+    body.displayOnly .team.blue { background: rgb(214 234 244 / 73%); }
+    body.displayOnly .team.black { background: rgb(34 43 59 / 73%); }
     body.displayOnly .teamName { font-size: clamp(17px, 6vw, 28px); }
     body.displayOnly .score {
-      background: rgb(251 252 253 / 70%);
+      background: rgb(251 252 253 / 73%);
       color: #0f1929;
       font-size: 42px;
     }
 
-    body.displayOnly .score.winner { background: rgb(255 240 189 / 70%); color: #664900; }
+    body.displayOnly .score.winner { background: rgb(255 240 189 / 73%); color: #664900; }
 
     body.displayOnly .scoreboard {
       background: transparent;
@@ -445,6 +445,15 @@
 
     @media (max-width: 420px) {
       .scoreboard { border-radius: 16px; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .controls.changeEndsRequired { animation: changeEndsShake .45s ease-out; }
+    }
+
+    @keyframes changeEndsShake {
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -482,7 +491,7 @@
       </div>
     </section>
 
-    <section class="controls" aria-label="平板計分控制">
+    <section id="scoringControls" class="controls" aria-label="平板計分控制">
       <div class="matchPicker">
         <button id="previousMatch" class="matchNavButton" type="button">上一場</button>
         <label>
@@ -532,6 +541,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="./scoreboard-env.js?v=06b2e72"></script>
-  <script type="module" src="./scoreboard.js?v=compact-live"></script>
+  <script type="module" src="./scoreboard.js?v=change-ends-lock"></script>
 </body>
 </html>

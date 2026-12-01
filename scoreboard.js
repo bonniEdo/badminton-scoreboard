@@ -174,14 +174,19 @@ function matchWinner(scores) {
   return a > b ? "A" : "B";
 }
 
+function reachedChangeEndsScore(scores) {
+  return Math.max(scores.A[1] ?? 0, scores.B[1] ?? 0) >= CHANGE_ENDS_SCORE;
+}
+
 function render() {
   const roster = currentRoster();
   const matchState = currentScoreState();
   const { scores } = matchState;
   const winner = matchWinner(scores);
   const endsSwapped = matchState.endsSwapped[1];
-  const needsChangeEnds = !endsSwapped && !winner &&
-    Math.max(scores.A[1] ?? 0, scores.B[1] ?? 0) >= CHANGE_ENDS_SCORE;
+  const reachedChangeEnds = reachedChangeEndsScore(scores);
+  const needsChangeEnds = !endsSwapped && !winner && reachedChangeEnds;
+  $("scoringControls").classList.toggle("changeEndsRequired", needsChangeEnds);
   const teamControls = $("teamControls");
   const firstControl = $(endsSwapped ? "blackControl" : "blueControl");
   if (teamControls.firstElementChild !== firstControl) {
@@ -190,7 +195,8 @@ function render() {
   }
   $("swapEnds").setAttribute("aria-pressed", String(endsSwapped));
   $("swapEnds").classList.toggle("swapDue", needsChangeEnds);
-  $("changeEndsStatus").textContent = endsSwapped ? "已換邊" : needsChangeEnds ? "11 分，請換邊" : "";
+  $("swapEnds").disabled = Boolean(winner) || (!endsSwapped && !reachedChangeEnds);
+  $("changeEndsStatus").textContent = endsSwapped ? "已換邊" : needsChangeEnds ? "11 分，請按換邊繼續計分" : "";
   const a = scores.A[1] ?? 0;
   const b = scores.B[1] ?? 0;
   let result = "";
@@ -222,8 +228,8 @@ function render() {
     const controlScore = $(`current${team}`);
     controlScore.textContent = value;
     controlScore.classList.toggle("winner", won);
-    $(`plus${team}`).disabled = Boolean(winner);
-    $(`minus${team}`).disabled = value === 0;
+    $(`plus${team}`).disabled = Boolean(winner) || needsChangeEnds;
+    $(`minus${team}`).disabled = value === 0 || needsChangeEnds;
   }
 
   $("matchSelect").value = roster.id;
@@ -270,7 +276,9 @@ function showToast(message) {
 function changeScore(team, delta) {
   const matchState = currentScoreState();
   const { scores } = matchState;
-  if (delta > 0 && matchWinner(scores)) return;
+  const winner = matchWinner(scores);
+  if ((delta > 0 && winner) ||
+    (!winner && !matchState.endsSwapped[1] && reachedChangeEndsScore(scores))) return;
 
   const current = scores[team][1] ?? 0;
   scores[team][1] = Math.min(SCORE_CAP, Math.max(0, current + delta));
@@ -280,6 +288,8 @@ function changeScore(team, delta) {
 
 function swapEnds() {
   const matchState = currentScoreState();
+  if (matchWinner(matchState.scores) ||
+    (!matchState.endsSwapped[1] && !reachedChangeEndsScore(matchState.scores))) return;
   matchState.endsSwapped[1] = !matchState.endsSwapped[1];
   render();
   save();
